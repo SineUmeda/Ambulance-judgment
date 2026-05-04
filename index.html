@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>救急車を呼ぶべき？判断アプリ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      max-width: 520px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
+      color: white;
+      padding: 24px 28px 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.3rem;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
+    .header .sub {
+      font-size: 0.78rem;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    .progress-bar-wrap {
+      background: rgba(255,255,255,0.25);
+      border-radius: 100px;
+      height: 6px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      background: white;
+      height: 100%;
+      border-radius: 100px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-label {
+      font-size: 0.7rem;
+      opacity: 0.8;
+      margin-top: 5px;
+      text-align: right;
+    }
+
+    .content {
+      padding: 28px 28px 32px;
+    }
+
+    .question-number {
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: #e74c3c;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .question-text {
+      font-size: 1.08rem;
+      font-weight: bold;
+      color: #2d3748;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .question-note {
+      font-size: 0.78rem;
+      color: #718096;
+      background: #f7fafc;
+      border-left: 3px solid #cbd5e0;
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      background: #f7fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      color: #2d3748;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      line-height: 1.4;
+    }
+
+    .choice-btn:hover {
+      border-color: #e74c3c;
+      background: #fff5f5;
+      color: #c0392b;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.98);
+    }
+
+    .choice-btn .icon {
+      margin-right: 8px;
+    }
+
+    /* Results */
+    .result {
+      text-align: center;
+      padding: 4px 0 8px;
+    }
+
+    .result-icon {
+      font-size: 4rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .result-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .result-desc {
+      font-size: 0.9rem;
+      color: #4a5568;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .result-call {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 36px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 14px rgba(231,76,60,0.4);
+      transition: transform 0.1s;
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .result-call:hover { transform: scale(1.02); }
+    .result-call:active { transform: scale(0.98); }
+
+    .result-hospital {
+      background: #3182ce;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(49,130,206,0.3);
+      transition: transform 0.1s;
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .result-hospital:hover { transform: scale(1.02); }
+
+    .result-watch {
+      background: #38a169;
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 1rem;
+      font-weight: bold;
+      font-family: inherit;
+      box-shadow: 0 4px 14px rgba(56,161,105,0.3);
+      display: block;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .restart-btn {
+      background: none;
+      border: 2px solid #cbd5e0;
+      border-radius: 50px;
+      padding: 10px 28px;
+      font-size: 0.85rem;
+      color: #718096;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 8px;
+      width: 100%;
+      transition: all 0.15s;
+    }
+
+    .restart-btn:hover {
+      border-color: #a0aec0;
+      color: #4a5568;
+    }
+
+    .result-urgent { color: #e74c3c; }
+    .result-hospital-color { color: #3182ce; }
+    .result-watch-color { color: #38a169; }
+
+    .disclaimer {
+      font-size: 0.68rem;
+      color: #a0aec0;
+      text-align: center;
+      padding: 0 28px 20px;
+      line-height: 1.6;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>救急車を呼ぶべき？</h1>
+    <div class="sub">質問に答えて状況を判断します</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel"></div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="disclaimer">
+    ※ このアプリは参考情報の提供を目的としており、医療診断ではありません。<br>
+    少しでも不安な場合は迷わず119番に電話してください。
+  </div>
+</div>
+
+<script>
+// ========== 質問ツリー ==========
+// next: 選択肢ごとに次のIDまたはresult
+const questions = {
+  q1: {
+    text: "本人の意識はありますか？",
+    note: "名前を呼んで反応があるか、目が開いているかで確認してください",
+    choices: [
+      { label: "はい、意識がある", next: "q2" },
+      { label: "ない、または反応がとても薄い", next: "r_call" },
+    ]
+  },
+  q2: {
+    text: "普通に呼吸していますか？",
+    note: "胸の動きや口・鼻からの空気の流れで確認してください",
+    choices: [
+      { label: "はい、普通に呼吸している", next: "q3" },
+      { label: "していない、または異常な呼吸をしている", next: "r_call" },
+    ]
+  },
+  q3: {
+    text: "以下の症状はありますか？（1つでも当てはまれば「ある」を選択）",
+    note: "・突然の激しい胸の痛み・圧迫感\n・突然の激しい頭痛（今まで経験したことがないほど）\n・顔や手足の麻痺・しびれ、ろれつが回らない\n・強い息苦しさ・呼吸困難\n・突然の視力障害・言葉が出ない",
+    choices: [
+      { label: "ある", next: "r_call" },
+      { label: "いずれもない", next: "q4" },
+    ]
+  },
+  q4: {
+    text: "ケガをしていますか？それとも体調不良ですか？",
+    choices: [
+      { label: "ケガをした（転倒・事故・打撲など）", next: "q5" },
+      { label: "体調不良・急な症状がある", next: "q8" },
+    ]
+  },
+
+  // ===== ケガルート =====
+  q5: {
+    text: "出血していますか？",
+    choices: [
+      { label: "激しく出血していて止まらない", next: "r_call" },
+      { label: "少量の出血、または出血なし", next: "q6" },
+    ]
+  },
+  q6: {
+    text: "頭・首・背骨に強い衝撃を受けましたか？",
+    note: "高所からの落下・交通事故なども含みます",
+    choices: [
+      { label: "はい", next: "r_call" },
+      { label: "いいえ", next: "q7" },
+    ]
+  },
+  q7: {
+    text: "今、自分で体を動かせますか？",
+    choices: [
+      { label: "痛くて動けない・立てない", next: "r_call" },
+      { label: "痛いが何とか動ける", next: "q_transport" },
+    ]
+  },
+
+  // ===== 体調不良ルート =====
+  q8: {
+    text: "症状の強さはどのくらいですか？",
+    choices: [
+      { label: "非常に強い・我慢できないほど辛い", next: "q9" },
+      { label: "中程度（日常生活に支障がある）", next: "q11" },
+      { label: "軽い（少し辛い程度）", next: "q13" },
+    ]
+  },
+  q9: {
+    text: "その症状はいつ頃から始まりましたか？",
+    choices: [
+      { label: "突然始まった（数分以内）", next: "r_call" },
+      { label: "じわじわと悪化してきた", next: "q11" },
+    ]
+  },
+  q11: {
+    text: "以下に当てはまるものはありますか？（1つでも当てはまれば「ある」を選択）",
+    note: "・意識がもうろうとしている・ぼんやりしている\n・唇や爪が青白い・紫色になっている\n・けいれんを起こした、または起こしかけている\n・40度以上の高熱がある\n・本人が「死にそう」と訴えている",
+    choices: [
+      { label: "ある", next: "r_call" },
+      { label: "いずれもない", next: "q_transport" },
+    ]
+  },
+  q13: {
+    text: "症状はどのように変化していますか？",
+    choices: [
+      { label: "どんどん悪化している", next: "q11" },
+      { label: "変わらない・少し良くなっている", next: "q14" },
+    ]
+  },
+  q14: {
+    text: "本人はどのような状況ですか？",
+    note: "より慎重な対応が必要な場合があります",
+    choices: [
+      { label: "0〜1歳の赤ちゃん・または妊娠中", next: "r_hospital" },
+      { label: "75歳以上の高齢者", next: "r_hospital" },
+      { label: "それ以外（成人・子ども）", next: "r_watch" },
+    ]
+  },
+
+  // ===== 搬送可否 =====
+  q_transport: {
+    text: "本人が病院まで移動できそうですか？",
+    note: "動かすことで症状が悪化する可能性がある場合は「いいえ」を選んでください",
+    choices: [
+      { label: "はい、自力や家族の車で行ける", next: "r_hospital" },
+      { label: "いいえ、移動が難しい", next: "r_call" },
+    ]
+  },
+};
+
+// ========== 結果定義 ==========
+const results = {
+  r_call: {
+    icon: "🚨",
+    title: "今すぐ119番へ",
+    titleClass: "result-urgent",
+    desc: "症状から判断して、救急車が必要な状態の可能性があります。\n\ちゅうちょせずに今すぐ119番通報してください。\n通報後は指示に従いながら落ち着いて対応しましょう。",
+    action: { type: "call", label: "119番に電話する" },
+  },
+  r_hospital: {
+    icon: "🏥",
+    title: "早めに病院へ行きましょう",
+    titleClass: "result-hospital-color",
+    desc: "緊急性は高くないかもしれませんが、できるだけ早く（今日中に）医療機関を受診することをおすすめします。\n\n症状が急に悪化した場合は、迷わず119番を呼んでください。",
+    action: { type: "hospital", label: "救急病院を探す（#7119に電話）" },
+  },
+  r_watch: {
+    icon: "👀",
+    title: "様子を見てください",
+    titleClass: "result-watch-color",
+    desc: "現時点では緊急性は低そうです。\n安静にして水分補給をしながら様子を見てください。\n\nただし、症状が悪化したり新たな症状が出た場合は、すぐに再判断してください。",
+    action: { type: "watch", label: "症状が悪化したら再判断する" },
+  },
+};
+
+// ========== アプリロジック ==========
+let history = [];
+let currentId = "q1";
+const totalEstimate = 8;
+
+function getProgress() {
+  return Math.min(history.length / totalEstimate * 100, 95);
+}
+
+function render() {
+  const content = document.getElementById("content");
+  const progressBar = document.getElementById("progressBar");
+  const progressLabel = document.getElementById("progressLabel");
+
+  if (results[currentId]) {
+    showResult(results[currentId]);
+    progressBar.style.width = "100%";
+    progressLabel.textContent = "判定完了";
+    return;
+  }
+
+  const q = questions[currentId];
+  progressBar.style.width = getProgress() + "%";
+  progressLabel.textContent = history.length > 0 ? `質問 ${history.length + 1}` : "";
+
+  const note = q.note
+    ? `<div class="question-note">${q.note.replace(/\n/g, "<br>")}</div>`
+    : "";
+
+  const choicesHtml = q.choices.map((c, i) =>
+    `<button class="choice-btn" onclick="answer(${i})">
+      <span class="icon">${getChoiceIcon(i, q.choices.length)}</span>${c.label}
+    </button>`
+  ).join("");
+
+  content.innerHTML = `
+    <div class="fade-in">
+      ${history.length > 0 ? `<div class="question-number">質問 ${history.length + 1}</div>` : '<div class="question-number">最初の質問</div>'}
+      <div class="question-text">${q.text}</div>
+      ${note}
+      <div class="choices">${choicesHtml}</div>
+    </div>
+  `;
+}
+
+function getChoiceIcon(index, total) {
+  if (total === 2) return index === 0 ? "✅ " : "❌ ";
+  const icons = ["🔴 ", "🟡 ", "🟢 "];
+  return icons[index] || "▶ ";
+}
+
+function answer(choiceIndex) {
+  const q = questions[currentId];
+  const choice = q.choices[choiceIndex];
+  history.push({ qId: currentId, choiceIndex });
+  currentId = choice.next;
+  render();
+}
+
+function showResult(r) {
+  const content = document.getElementById("content");
+
+  let actionHtml = "";
+  if (r.action.type === "call") {
+    actionHtml = `<button class="result-call" onclick="callEmergency()">📞 ${r.action.label}</button>`;
+  } else if (r.action.type === "hospital") {
+    actionHtml = `<div class="result-hospital" style="cursor:default">📞 ${r.action.label}</div>`;
+  } else {
+    actionHtml = `<div class="result-watch" style="cursor:default">🔄 ${r.action.label}</div>`;
+  }
+
+  content.innerHTML = `
+    <div class="result fade-in">
+      <span class="result-icon">${r.icon}</span>
+      <div class="result-title ${r.titleClass}">${r.title}</div>
+      <div class="result-desc">${r.desc.replace(/\n/g, "<br>")}</div>
+      ${actionHtml}
+      <button class="restart-btn" onclick="restart()">最初からやり直す</button>
+    </div>
+  `;
+}
+
+function callEmergency() {
+  window.location.href = "tel:119";
+}
+
+function restart() {
+  history = [];
+  currentId = "q1";
+  render();
+}
+
+// 起動
+render();
+</script>
+</body>
+</html>
