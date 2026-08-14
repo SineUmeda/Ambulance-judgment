@@ -1,2 +1,0 @@
-# Ambulance-judgment
-Ambulance judgment
